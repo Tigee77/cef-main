@@ -1,0 +1,71 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/windows.yml'
+      - 'tests/cefsimple/windows/**'
+      - 'tests/cefsimple/mac/offline_downloader.py'
+      - 'tests/cefsimple/mac/test_offline_downloader.py'
+  pull_request:
+    paths:
+      - '.github/workflows/windows.yml'
+      - 'tests/cefsimple/windows/**'
+      - 'tests/cefsimple/mac/offline_downloader.py'
+      - 'tests/cefsimple/mac/test_offline_downloader.py'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test offline downloader
+        run: python -m unittest discover -s tests\cefsimple\mac -p test_offline_downloader.py
+
+      - name: Download Windows CEF
+        shell: pwsh
+        run: |
+          $name = 'cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windows64'
+          $archive = Join-Path $env:RUNNER_TEMP 'cef.tar.bz2'
+          curl.exe -fL --retry 3 -o $archive "https://cef-builds.spotifycdn.com/$name.tar.bz2"
+          if ($LASTEXITCODE -ne 0) { throw 'CEF download failed' }
+          "CEF_ROOT=$env:RUNNER_TEMP\$name" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Verify CEF archive
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'cef.tar.bz2'
+          $hash = (Get-FileHash -Algorithm SHA1 $archive).Hash
+          if ($hash -ne 'B6D85537648A55226A158301D9F9668D3FD027FC') {
+            throw 'CEF archive checksum mismatch'
+          }
+
+      - name: Extract CEF archive
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'cef.tar.bz2'
+          tar.exe -xvf $archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw 'CEF extraction failed' }
+
+      - name: Configure
+        run: cmake -S tests\cefsimple\windows -B build-windows -G "Visual Studio 17 2022" -A x64 "-DCEF_ROOT=$env:CEF_ROOT" -DUSE_SANDBOX=ON -DUSE_ATL=OFF
+
+      - name: Build
+        run: cmake --build build-windows --config Release --target thingy2 --parallel 2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Thingy2-Windows-x64
+          path: build-windows\Release\
+          if-no-files-found: error

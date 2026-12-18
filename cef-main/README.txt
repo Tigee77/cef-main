@@ -1,0 +1,240 @@
+Chromium Embedded Framework (CEF) Standard Binary Distribution for MacOS
+-------------------------------------------------------------------------------
+
+Date:             December 03, 2026
+
+CEF Version:      158.0.7+g8900448+chromium-158.0.8127.108
+CEF URL:          https://github.com/chromiumembedded/cef.git
+                  @89004482e7003e635a6178275ac8c294c1512103
+
+Chromium Version: 158.0.8127.108
+Chromium URL:     https://chromium.googlesource.com/chromium/src.git
+                  @5ff9b21a37fbc784561076fb23670ae4694bb605
+
+This distribution contains all components necessary to build and distribute an
+application using CEF on the MacOS platform. Please see the LICENSING
+section of this document for licensing terms and conditions.
+
+
+CONTENTS
+--------
+
+bazel       Contains Bazel configuration files shared by all targets.
+
+cmake       Contains CMake configuration files shared by all targets.
+
+Debug       Contains the "Chromium Embedded Framework.framework" and other
+            components required to run the debug version of CEF-based
+            applications.
+
+include     Contains all required CEF header files.
+
+libcef_dll  Contains the source code for the libcef_dll_wrapper static library
+            that all applications using the CEF C++ API must link against.
+
+Release     Contains the "Chromium Embedded Framework.framework" and other
+            components required to run the release version of CEF-based
+            applications.
+
+tests/      Directory of tests that demonstrate CEF usage.
+
+  cefclient Contains the cefclient sample application configured to build
+            using the files in this distribution. This application demonstrates
+            a wide range of CEF functionalities.
+
+  cefsimple Contains the cefsimple sample application configured to build
+            using the files in this distribution. This application demonstrates
+            the minimal functionality required to create a browser window.
+
+  ceftests  Contains unit tests that exercise the CEF APIs.
+
+  gmock     Contains the Google C++ Mocking Framework used by the ceftests
+            target.
+
+  gtest     Contains the Google C++ Testing Framework used by the ceftests
+            target.
+
+  shared    Contains source code shared by the cefclient and ceftests targets.
+
+
+USAGE
+-----
+
+Building using CMake:
+  CMake can be used to generate project files in many different formats. See
+  usage instructions at the top of the CMakeLists.txt file.
+
+Building using Bazel:
+  Bazel can be used to build CEF-based applications. CEF support for Bazel is
+  considered experimental. For current development status see
+  https://github.com/chromiumembedded/cef/issues/3757.
+
+  To build the bundled cefclient sample application using Bazel:
+
+  1. Install Bazelisk [https://github.com/bazelbuild/bazelisk/blob/master/README.md]
+  2. Build using Bazel:
+     $ bazel build //tests/cefclient
+  3. Run using Bazel:
+     $ bazel run //tests/cefclient
+
+  Other sample applications (cefsimple, ceftests) can be built in the same way.
+
+  Additional notes:
+  - To generate a Debug build add `-c dbg` (both `build` and `run`
+    command-line).
+  - To generate an Intel 64-bit cross-compile build on an ARM64 host add
+    `--cpu=darwin_x86_64` (both `build` and `run` command-line).
+  - To generate an ARM64 cross-compile build on an Intel 64-bit host add
+    `--cpu=darwin_arm64` (both `build` and `run` command-line).
+  - To pass arguments using the `run` command add `-- [...]` at the end.
+
+Using the customized macOS cefsimple:
+  - Press Control+Q, then P within three seconds to open shortcut settings.
+    Enter a letter and an HTTP(S) URL to save it, or enter a letter and select
+    Remove. Control+Q is reserved for opening the settings menu.
+  - Press Control+letter to open a saved URL. Command+Shift+letter also binds
+    the current web page to a letter. Command+B bookmarks the current page and
+    Command+1 through Command+9 open the first nine bookmarks.
+  - Choose "Download current site" in the settings menu to save an offline
+    copy. The downloader requires /usr/bin/python3 and stores copies under
+    ~/Thingy2_Data/OfflineGames; the starting page is also bookmarked.
+    It follows up to 50 same-origin pages, two links deep, and up to 500
+    same-origin assets, with a 10 MB per-file and 100 MB total limit.
+    Login sessions, external resources and dynamically loaded content are not
+    captured, so some sites may not work fully offline. Failed or skipped
+    downloads are reported when the operation finishes.
+
+Please visit the CEF Website for additional usage information.
+
+https://github.com/chromiumembedded/cef/
+
+
+REDISTRIBUTION
+--------------
+
+This binary distribution contains the below components. Components listed under
+the "required" section must be redistributed with all applications using CEF.
+Components listed under the "optional" section may be excluded if the related
+features will not be used.
+
+Applications using CEF on MacOS must follow a specific app bundle structure.
+Replace "cefclient" in the below example with your application name.
+
+cefclient.app
+└── Contents
+    ├── Frameworks
+    │   ├── Chromium Embedded Framework.framework
+    │   │   ├── Chromium Embedded Framework <= main application library
+    │   │   ├── Libraries
+    │   │   │   ├── libvk_swiftshader.dylib <= SwANGLE support libraries
+    │   │   │   └── vk_swiftshader_icd.json <=^
+    │   │   └── Resources
+    │   │       ├── chrome_100_percent.pak <= non-localized resources and strings
+    │   │       ├── chrome_200_percent.pak <=^
+    │   │       ├── resources.pak          <=^
+    │   │       ├── gpu_shader_cache.bin <= ANGLE-Metal shader cache
+    │   │       ├── icudtl.dat <= unicode support
+    │   │       ├── v8_context_snapshot.[x86_64|arm64].bin <= V8 initial snapshot
+    │   │       ├── en.lproj/, ... <= locale-specific resources and strings
+    │   │       └── Info.plist
+    │   ├── cefclient Helper.app
+    │   │   └── Contents
+    │   │       ├── Info.plist
+    │   │       ├── MacOS
+    │   │       │   └── cefclient Helper <= helper executable
+    │   │       └── Pkginfo
+    │   └── Info.plist
+    ├── MacOS
+    │   └── cefclient <= cefclient application executable
+    ├── Pkginfo
+    └── Resources
+        └── binding.html, ... <= cefclient application resources
+
+The "Chromium Embedded Framework.framework" is an unversioned framework that
+contains CEF binaries and resources. Executables (cefclient, cefclient Helper,
+etc) must load this framework dynamically at runtime instead of linking it
+directly. See the documentation in include/wrapper/cef_library_loader.h for
+more information.
+
+Newer Xcode versions (specifically Xcode 26) require a versioned framework
+directory structure using relative symlinks as follows:
+
+  Chromium Embedded Framework.framework
+  ├── Chromium Embedded Framework -> Versions/A/Chromium Embedded Framework
+  ├── Libraries -> Versions/A/Libraries
+  ├── Resources -> Versions/A/Resources
+  └── Versions
+     ├── A  (actual framework contents)
+     │   ├── Chromium Embedded Framework
+     │   ├── Libraries
+     │   └── Resources
+     └── Current -> A
+
+This structure can be created while constructing the final app bundle as
+demonstrated by the supplied CMake and Bazel configurations.
+
+The "cefclient Helper" app is used for executing separate processes (renderer,
+plugin, etc) with different characteristics. It needs to have a separate app
+bundle and Info.plist file so that, among other things, it doesn't show dock
+icons.
+
+Required components:
+
+The following components are required. CEF will not function without them.
+
+* CEF core library.
+  * Chromium Embedded Framework.framework/Chromium Embedded Framework
+
+* Unicode support data.
+  * Chromium Embedded Framework.framework/Resources/icudtl.dat
+
+* V8 snapshot data.
+  * Chromium Embedded Framework.framework/Resources/v8_context_snapshot.bin
+
+Optional components:
+
+The following components are optional. If they are missing CEF will continue to
+run but any related functionality may become broken or disabled.
+
+* Localized resources.
+  Locale file loading can be disabled completely using
+  CefSettings.pack_loading_disabled.
+
+  * Chromium Embedded Framework.framework/Resources/*.lproj/
+    Directory containing localized resources used by CEF, Chromium and Blink. A
+    .pak file is loaded from this directory based on the CefSettings.locale
+    value. Only configured locales need to be distributed. If no locale is
+    configured the default locale of "en" will be used. Without these files
+    arbitrary Web components may display incorrectly.
+
+* Other resources.
+  Pack file loading can be disabled completely using
+  CefSettings.pack_loading_disabled.
+
+  * Chromium Embedded Framework.framework/Resources/chrome_100_percent.pak
+  * Chromium Embedded Framework.framework/Resources/chrome_200_percent.pak
+  * Chromium Embedded Framework.framework/Resources/resources.pak
+    These files contain non-localized resources used by CEF, Chromium and Blink.
+    Without these files arbitrary Web components may display incorrectly.
+
+* ANGLE Metal shader cache.
+  * Chromium Embedded Framework.framework/Resources/gpu_shader_cache.bin
+  Precompiled shaders used by ANGLE's Metal backend.
+
+* SwANGLE support.
+  * Chromium Embedded Framework.framework/Libraries/libvk_swiftshader.dylib
+  * Chromium Embedded Framework.framework/Libraries/vk_swiftshader_icd.json
+  Support for software rendering of HTML5 content like 2D canvas, 3D CSS and
+  WebGL using SwiftShader's Vulkan library as ANGLE's Vulkan backend. Without
+  these files the aforementioned capabilities may fail when GPU acceleration is
+  disabled or unavailable.
+
+
+LICENSING
+---------
+
+The CEF project is BSD licensed. Please read the LICENSE.txt file included with
+this binary distribution for licensing terms and conditions. Other software
+included in this distribution is provided under other licenses. Please see the
+CREDITS.html file or visit "about:credits" in a CEF-based application for
+complete Chromium and third-party licensing information.

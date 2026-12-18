@@ -1,0 +1,6 @@
+#define IDD_SETTINGS 101
+#define IDC_KEY 1001
+#define IDC_URL 1002
+#define IDC_BINDINGS 1003
+#define IDC_REMOVE 1004
+#define IDC_DOWNLOAD 1005
